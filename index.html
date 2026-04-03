@@ -1,0 +1,1128 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BETTING - Complete System</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #0a2a1a, #020802);
+            font-family: 'Segoe UI', system-ui;
+            color: white;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        .auth-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0a2a1a, #020802);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000;
+        }
+        .auth-card {
+            background: rgba(20,40,20,0.95); backdrop-filter: blur(12px);
+            border-radius: 50px; padding: 40px 30px; width: 90%; max-width: 400px;
+            border: 1px solid rgba(255,215,0,0.4);
+        }
+        .brand { font-size: 48px; font-weight: 900; text-align: center; color: #ffd700; margin-bottom: 30px; }
+        .tab-buttons { display: flex; gap: 15px; margin-bottom: 30px; }
+        .tab-btn { flex: 1; padding: 14px; border: none; border-radius: 40px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .tab-btn.active { background: #ffd700; color: #000; }
+        .tab-btn:not(.active) { background: #2a3a2a; color: #aaa; }
+        .input-field {
+            width: 100%; background: #0f1a0f; border: 1px solid #ffd700;
+            border-radius: 40px; padding: 14px 18px; color: white; font-size: 14px; margin-bottom: 15px;
+        }
+        .btn-gold {
+            width: 100%; background: linear-gradient(95deg, #ffd700, #ffaa33);
+            border: none; border-radius: 40px; padding: 14px; font-size: 16px;
+            font-weight: bold; color: #000; cursor: pointer;
+        }
+        .bonus-text { background: #2ecc7133; border: 1px solid #2ecc71; border-radius: 30px; padding: 10px; text-align: center; font-size: 12px; margin-bottom: 20px; color: #2ecc71; }
+        .error-msg { color: #ff6b6b; text-align: center; margin-top: 15px; font-size: 12px; }
+        .main-container { display: none; max-width: 1400px; margin: 0 auto; padding: 15px; }
+        .game-header {
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(15px);
+            border-radius: 50px; padding: 12px 20px; margin-bottom: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px;
+        }
+        .balance-amount { font-size: 28px; font-weight: bold; color: #ffd700; cursor: pointer; }
+        .user-id { font-size: 12px; color: #aaa; }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: #0f1a0f; display: flex; justify-content: space-around;
+            padding: 8px 0 18px; border-top: 1px solid #ffd700; z-index: 100;
+        }
+        .nav-item { text-align: center; font-size: 10px; cursor: pointer; }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 2px; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        .modal, .admin-panel, .owner-panel, .secret-panel {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.96); z-index: 5000; overflow-y: auto;
+            display: none; padding: 20px;
+        }
+        .modal-card, .admin-card, .owner-card, .secret-card {
+            background: #1a3a1a; border-radius: 40px; padding: 20px; border: 1px solid #ffd700;
+            margin-bottom: 15px;
+        }
+        .list-scroll { max-height: 280px; overflow-y: auto; background: #0f1a0f; border-radius: 20px; padding: 10px; }
+        .list-item { padding: 10px; border-bottom: 1px solid #ffd70033; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .loading { text-align: center; padding: 40px; }
+        
+        /* Match Styles */
+        .league-filter { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 15px; }
+        .league-btn { background: rgba(30,40,30,0.8); border: 1px solid rgba(255,215,0,0.3); border-radius: 40px; padding: 6px 18px; cursor: pointer; white-space: nowrap; font-size: 12px; }
+        .league-btn.active { background: #ffd700; color: #000; }
+        .match-card {
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+            border-radius: 25px; padding: 15px; border: 1px solid rgba(255,215,0,0.2);
+            margin-bottom: 15px;
+        }
+        .match-teams { font-size: 16px; font-weight: bold; text-align: center; margin-bottom: 5px; }
+        .match-time { font-size: 11px; text-align: center; color: #ffd700; margin-bottom: 10px; }
+        .odds-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .odd-btn {
+            background: rgba(30,40,30,0.9); border: 1px solid rgba(255,215,0,0.3);
+            border-radius: 25px; padding: 8px 12px; font-size: 12px; font-weight: bold;
+            cursor: pointer; text-align: center; min-width: 70px;
+        }
+        .odd-btn.selected { background: #2ecc71; color: #000; }
+        .odd-value { color: #ffd700; font-size: 14px; }
+        
+        /* Ticket Panel */
+        .ticket-panel {
+            position: fixed; bottom: 70px; left: 10px; right: 10px;
+            background: rgba(0,0,0,0.95); backdrop-filter: blur(20px);
+            border-radius: 25px 25px 0 0; padding: 12px 15px;
+            border-top: 2px solid #ffd700; transition: all 0.3s ease;
+            z-index: 1000; max-height: 60vh; overflow-y: auto;
+        }
+        .ticket-panel.minimized { transform: translateY(calc(100% - 55px)); }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .toggle-btn { background: #ffd700; color: #000; border: none; border-radius: 30px; padding: 3px 10px; font-size: 11px; cursor: pointer; }
+        .bet-item { background: rgba(30,40,30,0.8); border-radius: 18px; padding: 10px 12px; margin-bottom: 8px; }
+        .bet-remove { background: #e63946; border: none; border-radius: 20px; padding: 3px 10px; cursor: pointer; color: white; }
+        .total-odds { font-size: 20px; color: #ffd700; font-weight: bold; text-align: right; margin: 8px 0; }
+        .place-bet-btn { width: 100%; background: linear-gradient(95deg, #ffd700, #ffaa33); border: none; border-radius: 50px; padding: 12px; font-size: 16px; font-weight: bold; color: #000; cursor: pointer; }
+        
+        /* Cash Out Modal */
+        .cashout-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #1a3a1a; border-radius: 30px; padding: 25px;
+            border: 2px solid #ffd700; z-index: 10000; width: 90%; max-width: 350px;
+            text-align: center; display: none;
+        }
+        .cashout-buttons { display: flex; gap: 15px; margin-top: 20px; }
+        .accept-btn { background: #2ecc71; color: white; border: none; border-radius: 30px; padding: 12px; flex: 1; cursor: pointer; }
+        .decline-btn { background: #e63946; color: white; border: none; border-radius: 30px; padding: 12px; flex: 1; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen" class="auth-container">
+    <div class="auth-card">
+        <div class="brand">⚡ PRO BETTING</div>
+        <div class="tab-buttons">
+            <button id="loginTabBtn" class="tab-btn active">🔐 LOGIN</button>
+            <button id="regTabBtn" class="tab-btn">📝 REGISTER</button>
+            <button id="agentTabBtn" class="tab-btn">👤 AGENT</button>
+        </div>
+        <div id="loginPanel">
+            <input type="number" id="loginPhone" class="input-field" placeholder="Phone Number">
+            <input type="password" id="loginPass" class="input-field" placeholder="Password">
+            <button class="btn-gold" id="loginBtn">ENTER GAME</button>
+        </div>
+        <div id="regPanel" style="display:none;">
+            <div class="bonus-text">🎁 New user gets 50 ETB free bonus!</div>
+            <input type="number" id="regPhone" class="input-field" placeholder="Phone Number">
+            <input type="password" id="regPass" class="input-field" placeholder="Password">
+            <button class="btn-gold" id="regBtn">REGISTER</button>
+        </div>
+        <div id="agentPanel" style="display:none;">
+            <input type="text" id="agentCode" class="input-field" placeholder="Agent Code">
+            <input type="password" id="agentPass" class="input-field" placeholder="Password">
+            <button class="btn-gold" id="agentLoginBtn">AGENT LOGIN</button>
+        </div>
+        <div id="authError" class="error-msg"></div>
+    </div>
+</div>
+
+<!-- MAIN GAME -->
+<div id="gameContainer" class="main-container">
+    <div class="game-header">
+        <div><div style="font-size: 11px;">💰 BALANCE</div><div class="balance-amount" id="balanceAmount">0.00</div></div>
+        <div class="user-id" id="userId">ID: ---</div>
+    </div>
+    
+    <div class="league-filter" id="leagueFilter"></div>
+    
+    <div id="gameScreen" class="screen active">
+        <div id="matchesDisplay"><div class="loading">Loading matches...</div></div>
+    </div>
+    
+    <div id="historyScreen" class="screen">
+        <h2>📜 BET HISTORY</h2>
+        <div id="historyList"></div>
+        <button id="closeHistoryBtn" class="btn-gold" style="margin-top:15px;">CLOSE</button>
+    </div>
+    
+    <div id="profileScreen" class="screen">
+        <div class="modal-card" style="text-align:center;">
+            <i class="fas fa-user-circle" style="font-size: 80px; color: #ffd700;"></i>
+            <div class="info-row" style="display:flex; justify-content:space-between; padding:10px 0;"><span>📱 ID:</span><span id="profileId">---</span></div>
+            <div class="info-row" style="display:flex; justify-content:space-between; padding:10px 0;"><span>💰 Balance:</span><span id="profileBalance">0.00</span></div>
+            <div class="info-row" style="display:flex; justify-content:space-between; padding:10px 0;"><span>🏆 Total Bets:</span><span id="totalBets">0</span></div>
+            <div class="info-row" style="display:flex; justify-content:space-between; padding:10px 0;"><span>🎯 Wins:</span><span id="totalWins">0</span></div>
+            <button class="btn-gold" id="logoutBtn">🚪 LOGOUT</button>
+            <button id="closeProfileBtn" class="btn-gold" style="margin-top:10px;">CLOSE</button>
+        </div>
+    </div>
+    
+    <div id="top10Screen" class="screen">
+        <h2>🏆 TOP 10 WINNERS</h2>
+        <div id="top10List"></div>
+        <button id="closeTop10Btn" class="btn-gold" style="margin-top:15px;">CLOSE</button>
+    </div>
+    
+    <div id="menuScreen" class="screen">
+        <div class="modal-card">
+            <button class="btn-gold" id="menuHomeBtn">🏠 HOME</button>
+            <button class="btn-gold" id="menuHistoryBtn" style="margin-top:10px;">📜 HISTORY</button>
+            <button class="btn-gold" id="menuProfileBtn" style="margin-top:10px;">👤 PROFILE</button>
+            <button class="btn-gold" id="menuTop10Btn" style="margin-top:10px;">🏆 TOP 10</button>
+        </div>
+        <button id="closeMenuBtn" class="btn-gold" style="margin-top:15px;">CLOSE</button>
+    </div>
+    
+    <div id="chatScreen" class="screen">
+        <div id="chatMessages" style="height: 400px; overflow-y: auto; background: rgba(0,0,0,0.3); border-radius: 20px; padding: 15px; margin-bottom: 10px;"></div>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="chatInput" class="input-field" style="flex:1; margin:0;" placeholder="Type message...">
+            <button id="sendChatBtn" class="btn-gold" style="width: auto; padding: 14px 20px;">SEND</button>
+        </div>
+        <button id="closeChatBtn" class="btn-gold" style="margin-top:15px;">CLOSE</button>
+    </div>
+    
+    <div id="lotteryScreen" class="screen">
+        <div class="modal-card" style="text-align:center;">
+            <h2>🎰 LOTTERY</h2>
+            <div id="lotteryInfo"></div>
+            <button id="buyLotteryBtn" class="btn-gold" style="margin-top:10px;">BUY TICKET (10 ETB)</button>
+        </div>
+        <button id="closeLotteryBtn" class="btn-gold" style="margin-top:15px;">CLOSE</button>
+    </div>
+    
+    <div id="oddsAlertScreen" class="screen">
+        <div class="modal-card">
+            <h2>🔔 ODDS ALERTS</h2>
+            <div id="alertList"></div>
+        </div>
+        <button id="closeOddsAlertBtn" class="btn-gold" style="margin-top:15px;">CLOSE</button>
+    </div>
+    
+    <div id="teamScreen" class="screen">
+        <div class="modal-card">
+            <h2>👥 TEAM BETTING</h2>
+            <div id="teamInfo"></div>
+            <input type="text" id="teamName" class="input-field" placeholder="Team Name">
+            <button id="createTeamBtn" class="btn-gold">CREATE TEAM</button>
+        </div>
+        <button id="closeTeamBtn" class="btn-gold" style="margin-top:15px;">CLOSE</button>
+    </div>
+    
+    <!-- DEPOSIT MODAL -->
+    <div id="depositModal" class="modal">
+        <div class="modal-card"><h2>📱 DEPOSIT</h2><p>Send via Telebirr: <strong>0998012433</strong></p><input type="text" id="depositName" class="input-field" placeholder="Name"><input type="number" id="depositAmount" class="input-field" placeholder="Amount"><button class="btn-gold" id="submitDepositBtn">SUBMIT</button><button id="closeDepositBtn" class="btn-gold" style="margin-top:10px;">CLOSE</button></div>
+    </div>
+    
+    <!-- WITHDRAW MODAL -->
+    <div id="withdrawModal" class="modal">
+        <div class="modal-card"><h2>💸 WITHDRAW</h2><input type="number" id="withdrawAmount" class="input-field" placeholder="Amount (min 100)"><input type="text" id="withdrawAccount" class="input-field" placeholder="Telebirr Number"><button class="btn-gold" id="submitWithdrawBtn">SUBMIT</button><button id="closeWithdrawBtn" class="btn-gold" style="margin-top:10px;">CLOSE</button></div>
+    </div>
+    
+    <!-- CASH OUT MODAL -->
+    <div id="cashoutModal" class="cashout-modal">
+        <h3>💰 CASH OUT OFFER!</h3>
+        <div id="cashoutDetails"></div>
+        <div class="cashout-buttons">
+            <button class="accept-btn" id="acceptCashoutBtn">✅ ACCEPT</button>
+            <button class="decline-btn" id="declineCashoutBtn">❌ DECLINE</button>
+        </div>
+    </div>
+    
+    <!-- ADMIN PANEL -->
+    <div id="adminPanel" class="admin-panel">
+        <div style="display:flex; justify-content:space-between;"><h2>👑 ADMIN</h2><button id="closeAdminBtn">CLOSE</button></div>
+        <div class="admin-card"><h3>⚡ RECHARGE</h3><input type="text" id="adminTarget" placeholder="Phone"><input type="number" id="adminAmt" placeholder="Amount"><button id="adminRechargeBtn">RECHARGE</button><button id="adminDeductBtn">DEDUCT</button></div>
+        <div class="admin-card"><h3>📋 REQUESTS</h3><div id="adminDepositsList" class="list-scroll"></div><div id="adminWithdrawsList" class="list-scroll"></div></div>
+        <div class="admin-card"><h3>👥 PLAYERS</h3><div id="adminUsersList" class="list-scroll"></div></div>
+    </div>
+    
+    <!-- OWNER PANEL -->
+    <div id="ownerPanel" class="owner-panel">
+        <div style="display:flex; justify-content:space-between;"><h2>👑 OWNER</h2><button id="closeOwnerBtn">CLOSE</button></div>
+        <div class="owner-card"><h3>⚽ ADD MATCH</h3><input type="text" id="newHome" placeholder="Home"><input type="text" id="newAway" placeholder="Away"><input type="date" id="newDate"><input type="time" id="newTime"><input type="text" id="newLeague" placeholder="League"><button id="saveMatchBtn">SAVE</button></div>
+        <div class="owner-card"><h3>💰 ACTIVE BETS</h3><div id="activeBetsList" class="list-scroll"></div></div>
+        <div class="owner-card"><h3>📋 MATCHES</h3><div id="matchesList" class="list-scroll"></div></div>
+    </div>
+    
+    <!-- SECRET PANEL (admin00) -->
+    <div id="secretPanel" class="secret-panel">
+        <div style="display:flex; justify-content:space-between;"><h2 style="color:#ffd700;">🔐 SECRET PANEL</h2><button id="closeSecretBtn">CLOSE</button></div>
+        <div class="secret-card"><h3>⚽ ADD MATCH</h3><input type="text" id="secretHome" placeholder="Home"><input type="text" id="secretAway" placeholder="Away"><input type="date" id="secretDate"><input type="time" id="secretTime"><input type="text" id="secretLeague" placeholder="League"><button id="secretSaveMatchBtn">SAVE</button></div>
+        <div class="secret-card"><h3>📊 RESULT</h3><select id="resultMatchSelect"></select><input type="number" id="resultHomeScore" placeholder="Home Score"><input type="number" id="resultAwayScore" placeholder="Away Score"><button id="submitResultBtn">SUBMIT</button></div>
+        <div class="secret-card"><h3>📋 ALL MATCHES</h3><div id="secretMatchesList" class="list-scroll"></div></div>
+    </div>
+    
+    <!-- TICKET PANEL -->
+    <div class="ticket-panel" id="ticketPanel">
+        <div class="panel-header" onclick="toggleTicketPanel()">
+            <span>🎫 BET SLIP (<span id="ticketCount">0</span>)</span>
+            <button class="toggle-btn" id="toggleTicketBtn">▼</button>
+        </div>
+        <div id="ticketContent">
+            <div id="betItems"></div>
+            <div class="total-odds" id="totalOdds">Total odds: 0.00</div>
+            <input type="number" id="betAmountInput" placeholder="Amount" value="25" min="25" step="5" style="width:100%; padding:10px; margin:10px 0; border-radius:40px; background:#1e2a1e; border:1px solid #ffd700; color:white;">
+            <button class="place-bet-btn" id="placeBetBtn">🎲 PLACE BET</button>
+        </div>
+    </div>
+    
+    <div class="bottom-nav">
+        <div class="nav-item" data-screen="game"><i class="fas fa-home"></i><span>HOME</span></div>
+        <div class="nav-item" data-screen="history"><i class="fas fa-history"></i><span>HISTORY</span></div>
+        <div class="nav-item" data-screen="profile"><i class="fas fa-user"></i><span>PROFILE</span></div>
+        <div class="nav-item" data-screen="top10"><i class="fas fa-trophy"></i><span>TOP 10</span></div>
+        <div class="nav-item" data-screen="menu"><i class="fas fa-bars"></i><span>MENU</span></div>
+        <div class="nav-item" data-screen="chat"><i class="fas fa-comments"></i><span>CHAT</span></div>
+        <div class="nav-item" data-screen="lottery"><i class="fas fa-ticket-alt"></i><span>LOTTERY</span></div>
+        <div class="nav-item" data-screen="oddsAlert"><i class="fas fa-bell"></i><span>ALERTS</span></div>
+        <div class="nav-item" data-screen="team"><i class="fas fa-users"></i><span>TEAM</span></div>
+        <div class="nav-item" id="depositNav"><i class="fas fa-coins"></i><span>DEPOSIT</span></div>
+        <div class="nav-item" id="withdrawNav"><i class="fas fa-hand-holding-usd"></i><span>WITHDRAW</span></div>
+    </div>
+</div>
+
+<script>
+// ==================== FIREBASE ====================
+const firebaseConfig = { databaseURL: "https://keno-for-default-rtdb.firebaseio.com/" };
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ==================== GLOBAL VARIABLES ====================
+let currentUser = null;
+let currentAgent = null;
+let matches = [];
+let betSlip = [];
+let totalOdds = 1;
+let isPanelMinimized = false;
+let currentLeagueFilter = 'all';
+let pendingCashout = null;
+let secretCodeBuffer = '';
+let secretTimer = null;
+
+// Passwords
+const ADMIN_PASSWORD = "fuadiran2129";
+const OWNER_PASSWORD = "fuadJEMAL567";
+const SECRET_PASSWORD = "probet21cocacola";
+
+// ==================== HELPER FUNCTIONS ====================
+function maskPhone(phone) {
+    if(!phone) return "09******";
+    let s = phone.toString();
+    return s.substring(0,2) + "******" + s.substring(s.length-2);
+}
+
+function generateShareCode() {
+    return Math.floor(10000 + Math.random() * 90000).toString();
+}
+
+function updateBalanceUI() {
+    if(currentUser) {
+        document.getElementById('balanceAmount').innerText = currentUser.balance.toFixed(2);
+        document.getElementById('userId').innerText = `ID: ${maskPhone(currentUser.id)}`;
+    }
+}
+
+// ==================== MARKETS ====================
+function getMarkets() {
+    return [
+        { key: '1', label: '1 (Home Win)' },
+        { key: 'X', label: 'X (Draw)' },
+        { key: '2', label: '2 (Away Win)' },
+        { key: 'over_1.5', label: 'Over 1.5' },
+        { key: 'under_1.5', label: 'Under 1.5' },
+        { key: 'over_2.5', label: 'Over 2.5' },
+        { key: 'under_2.5', label: 'Under 2.5' },
+        { key: 'btts_yes', label: 'BTTS Yes' },
+        { key: 'btts_no', label: 'BTTS No' }
+    ];
+}
+
+// ==================== LOAD MATCHES ====================
+async function loadMatches() {
+    const snap = await db.ref('matches').once('value');
+    const data = snap.val();
+    if(data && data.length) matches = data;
+    else { matches = []; await db.ref('matches').set([]); }
+    renderLeagueFilter();
+    renderMatches();
+    renderMatchesList();
+    updateResultSelect();
+}
+
+function renderLeagueFilter() {
+    const leagues = [...new Set(matches.map(m => m.league))];
+    const container = document.getElementById('leagueFilter');
+    if(!container) return;
+    container.innerHTML = `<button class="league-btn active" data-league="all">ALL</button>`;
+    leagues.forEach(league => {
+        container.innerHTML += `<button class="league-btn" data-league="${league}">${league}</button>`;
+    });
+    document.querySelectorAll('.league-btn').forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll('.league-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentLeagueFilter = btn.dataset.league;
+            renderMatches();
+        };
+    });
+}
+
+function renderMatches() {
+    const container = document.getElementById('matchesDisplay');
+    if(!container) return;
+    let filtered = currentLeagueFilter === 'all' ? matches : matches.filter(m => m.league === currentLeagueFilter);
+    if(filtered.length === 0) {
+        container.innerHTML = '<div class="loading">No matches</div>';
+        return;
+    }
+    
+    container.innerHTML = '';
+    for(let match of filtered) {
+        const markets = getMarkets();
+        let oddsHtml = '<div class="odds-grid">';
+        markets.forEach(market => {
+            const odds = match.odds?.[market.key] || 1.85;
+            const isSelected = betSlip.some(b => b.matchId === match.id && b.market === market.key);
+            oddsHtml += `<div class="odd-btn ${isSelected ? 'selected' : ''}" onclick="addToBetSlip(${match.id}, '${market.key}', '${market.label}', ${odds})">
+                            <div>${market.label}</div>
+                            <div class="odd-value">${odds}</div>
+                         </div>`;
+        });
+        oddsHtml += '</div>';
+        
+        container.innerHTML += `
+            <div class="match-card">
+                <div class="match-teams">${match.home} vs ${match.away}</div>
+                <div class="match-time">${match.date} ${match.time}</div>
+                ${oddsHtml}
+            </div>
+        `;
+    }
+}
+
+function renderMatchesList() {
+    const container = document.getElementById('matchesList');
+    if(!container) return;
+    if(matches.length === 0) { container.innerHTML = '<div class="loading">No matches</div>'; return; }
+    container.innerHTML = matches.map(m => `
+        <div class="list-item">
+            <span><b>${m.home} vs ${m.away}</b><br><small>${m.date}</small></span>
+            <button onclick="deleteMatch(${m.id})" style="background:#e63946;">DELETE</button>
+        </div>
+    `).join('');
+}
+
+function updateResultSelect() {
+    const select = document.getElementById('resultMatchSelect');
+    if(!select) return;
+    select.innerHTML = '<option value="">Select Match</option>';
+    matches.forEach(m => {
+        select.innerHTML += `<option value="${m.id}">${m.home} vs ${m.away}</option>`;
+    });
+}
+
+// ==================== BET SLIP ====================
+function addToBetSlip(matchId, market, label, odds) {
+    const match = matches.find(m => m.id === matchId);
+    if(!match) return;
+    const existingIndex = betSlip.findIndex(b => b.matchId === matchId);
+    if(existingIndex !== -1) betSlip.splice(existingIndex, 1);
+    betSlip.push({ matchId, market, label, odds, matchName: `${match.home} vs ${match.away}` });
+    updateBetSlip();
+}
+
+function removeFromBetSlip(index) { betSlip.splice(index, 1); updateBetSlip(); }
+
+function updateBetSlip() {
+    totalOdds = betSlip.reduce((acc, bet) => acc * parseFloat(bet.odds), 1);
+    document.getElementById('totalOdds').innerText = `Total odds: ${totalOdds.toFixed(2)}`;
+    document.getElementById('ticketCount').innerText = betSlip.length;
+    
+    const container = document.getElementById('betItems');
+    if(betSlip.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding:15px;">No selections</div>';
+    } else {
+        container.innerHTML = betSlip.map((bet, idx) => `
+            <div class="bet-item">
+                <div style="display:flex; justify-content:space-between;">
+                    <div>
+                        <div style="font-weight:bold;">${bet.matchName}</div>
+                        <div style="font-size:12px;">${bet.label} <span style="color:#ffd700;">${bet.odds}x</span></div>
+                    </div>
+                    <button class="bet-remove" onclick="removeFromBetSlip(${idx})">✖</button>
+                </div>
+            </div>
+        `).join('');
+    }
+    renderMatches();
+}
+
+// ==================== PLACE BET ====================
+async function placeBet() {
+    if(!currentUser) { alert("Please login!"); return; }
+    if(betSlip.length === 0) { alert("Select at least one bet!"); return; }
+    let betAmount = parseFloat(document.getElementById('betAmountInput').value);
+    if(isNaN(betAmount) || betAmount < 25) { alert("Minimum bet is 25 ETB!"); return; }
+    if(currentUser.balance < betAmount) { alert("Insufficient balance!"); return; }
+    
+    await db.ref(`users/${currentUser.id}/balance`).transaction(b => (b||0) - betAmount);
+    currentUser.balance -= betAmount;
+    updateBalanceUI();
+    
+    const shareCode = generateShareCode();
+    const betData = {
+        userId: currentUser.id, userName: maskPhone(currentUser.id),
+        betAmount, totalOdds, potentialWin: betAmount * totalOdds,
+        selections: betSlip, shareCode,
+        timestamp: Date.now(), status: 'pending'
+    };
+    await db.ref('pending_bets').push(betData);
+    await db.ref(`share_codes/${shareCode}`).set({ selections: betSlip, totalOdds, betAmount, potentialWin: betAmount * totalOdds });
+    
+    alert(`✅ Bet placed! Total Odds: ${totalOdds.toFixed(2)}x\n🔗 SHARE CODE: ${shareCode}`);
+    
+    betSlip = []; updateBetSlip();
+    loadHistory();
+    updateProfileScreen();
+}
+
+// ==================== HISTORY ====================
+async function loadHistory() {
+    if(!currentUser) return;
+    const snap = await db.ref('pending_bets').once('value');
+    const bets = snap.val() || {};
+    const userBets = Object.entries(bets).filter(([id, bet]) => bet.userId === currentUser.id);
+    userBets.sort((a,b) => b[1].timestamp - a[1].timestamp);
+    const container = document.getElementById('historyList');
+    if(userBets.length === 0) { container.innerHTML = '<div class="loading">No bets yet</div>'; return; }
+    
+    container.innerHTML = userBets.map(([id, bet]) => {
+        let statusText = bet.status === 'won' ? 'WON' : (bet.status === 'lost' ? 'LOST' : (bet.status === 'cashed_out' ? 'CASHED OUT' : 'PENDING'));
+        let statusColor = bet.status === 'won' ? '#2ecc71' : (bet.status === 'lost' ? '#e63946' : (bet.status === 'cashed_out' ? '#3498db' : '#ffd700'));
+        return `
+            <div style="background:#1e2a1e; border-radius:20px; padding:12px; margin-bottom:10px;">
+                <div>💰 ${bet.betAmount} ETB @ ${bet.totalOdds.toFixed(2)}x</div>
+                <div>🎯 Potential: ${bet.potentialWin.toFixed(2)} ETB</div>
+                <div>🔗 Code: <strong style="color:#ffd700;">${bet.shareCode}</strong></div>
+                <div>📅 ${new Date(bet.timestamp).toLocaleString()}</div>
+                <div>📊 Status: <span style="color:${statusColor}">${statusText}</span></div>
+                ${bet.cashOutAmount ? `<div>💸 Cashed Out: ${bet.cashOutAmount} ETB</div>` : ''}
+            </div>
+        `;
+    }).join('');
+}
+
+// ==================== CASH OUT ====================
+async function loadActiveBets() {
+    const snap = await db.ref('pending_bets').once('value');
+    const bets = snap.val() || {};
+    const activeBets = Object.entries(bets).filter(([id, bet]) => bet.status === 'pending');
+    const container = document.getElementById('activeBetsList');
+    if(!container) return;
+    if(activeBets.length === 0) { container.innerHTML = '<div class="loading">No active bets</div>'; return; }
+    
+    container.innerHTML = activeBets.map(([id, bet]) => {
+        const suggestedAmount = Math.floor(bet.potentialWin * 0.65);
+        return `
+            <div class="list-item">
+                <div>
+                    <div><b>${bet.userName}</b> - ${bet.betAmount} ETB @ ${bet.totalOdds.toFixed(2)}x</div>
+                    <div>🎯 Potential: ${bet.potentialWin.toFixed(2)} ETB</div>
+                </div>
+                <div>
+                    <input type="number" id="cashout_${id}" style="width:100px;" value="${suggestedAmount}">
+                    <button onclick="offerCashOut('${id}', document.getElementById('cashout_${id}').value)">OFFER</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function offerCashOut(betId, amount) {
+    const betSnap = await db.ref(`pending_bets/${betId}`).once('value');
+    const bet = betSnap.val();
+    if(!bet) return;
+    const cashOutAmount = parseFloat(amount);
+    if(isNaN(cashOutAmount)) { alert("Enter valid amount!"); return; }
+    
+    await db.ref(`cash_offers/${bet.userId}/${betId}`).set({
+        betId, amount: cashOutAmount, selections: bet.selections,
+        betAmount: bet.betAmount, totalOdds: bet.totalOdds,
+        timestamp: Date.now(), expiresAt: Date.now() + 60000, status: 'pending'
+    });
+    alert(`✅ Cash out offer of ${cashOutAmount} ETB sent to ${bet.userName}`);
+}
+
+async function checkCashOffers() {
+    if(!currentUser) return;
+    const snap = await db.ref(`cash_offers/${currentUser.id}`).once('value');
+    const offers = snap.val() || {};
+    for(let [betId, offer] of Object.entries(offers)) {
+        if(offer.status === 'pending' && Date.now() < offer.expiresAt) {
+            const remaining = Math.ceil((offer.expiresAt - Date.now()) / 1000);
+            if(confirm(`💰 CASH OUT OFFER!\n\nBet: ${offer.selections[0]?.matchName}\nAmount: ${offer.betAmount} ETB\nCash Out: ${offer.amount} ETB\n\nTime remaining: ${remaining} seconds\n\nAccept now?`)) {
+                await db.ref(`users/${currentUser.id}/balance`).transaction(b => (b||0) + offer.amount);
+                currentUser.balance += offer.amount;
+                updateBalanceUI();
+                await db.ref(`pending_bets/${betId}`).update({ status: 'cashed_out', cashOutAmount: offer.amount });
+                await db.ref(`cash_offers/${currentUser.id}/${betId}`).remove();
+                alert(`✅ Cash out accepted! ${offer.amount} ETB added.`);
+                loadHistory();
+            } else {
+                await db.ref(`cash_offers/${currentUser.id}/${betId}`).update({ status: 'declined' });
+            }
+        }
+    }
+}
+
+// ==================== TOP 10 ====================
+async function renderTop10() {
+    const betsSnap = await db.ref('pending_bets').once('value');
+    const bets = betsSnap.val() || {};
+    const winners = {};
+    for(const bet of Object.values(bets)) {
+        if(bet.status === 'won') {
+            if(!winners[bet.userId]) winners[bet.userId] = 0;
+            winners[bet.userId] += bet.potentialWin;
+        }
+    }
+    const top10 = Object.entries(winners).sort((a,b) => b[1] - a[1]).slice(0,10);
+    const container = document.getElementById('top10List');
+    if(top10.length === 0) { container.innerHTML = '<div class="loading">No winners yet</div>'; return; }
+    container.innerHTML = top10.map(([id, amount], idx) => `
+        <div style="background:#1e2a1e; border-radius:20px; padding:12px; margin-bottom:8px;">
+            <div><strong>${idx+1}. ${maskPhone(id)}</strong></div>
+            <div>💰 Won: ${amount.toFixed(2)} ETB</div>
+        </div>
+    `).join('');
+}
+
+// ==================== DAILY BONUS ====================
+async function claimDailyBonus() {
+    if(!currentUser) return;
+    const lastBonus = await db.ref(`users/${currentUser.id}/lastBonus`).once('value');
+    const lastDate = lastBonus.val();
+    const today = new Date().toDateString();
+    if(lastDate === today) { alert("Already claimed today!"); return; }
+    
+    const bonus = 10;
+    await db.ref(`users/${currentUser.id}/balance`).transaction(b => (b||0) + bonus);
+    await db.ref(`users/${currentUser.id}/lastBonus`).set(today);
+    currentUser.balance += bonus;
+    updateBalanceUI();
+    alert(`🎁 Daily bonus: ${bonus} ETB added!`);
+}
+
+// ==================== REFERRAL ====================
+function getReferralLink() {
+    if(!currentUser) return "";
+    return `${window.location.origin}?ref=${currentUser.id}`;
+}
+
+// ==================== CASHBACK ====================
+async function calculateCashback() {
+    if(!currentUser) return;
+    const betsSnap = await db.ref('pending_bets').once('value');
+    const bets = betsSnap.val() || {};
+    let loss = 0;
+    for(const bet of Object.values(bets)) {
+        if(bet.userId === currentUser.id && bet.status === 'lost') {
+            loss += bet.betAmount;
+        }
+    }
+    const cashback = Math.floor(loss * 0.05);
+    return cashback;
+}
+
+// ==================== LIVE CHAT ====================
+async function sendChatMessage() {
+    if(!currentUser) return;
+    const msg = document.getElementById('chatInput').value.trim();
+    if(!msg) return;
+    await db.ref('chat_messages').push({
+        userId: currentUser.id, userName: maskPhone(currentUser.id),
+        message: msg, timestamp: Date.now()
+    });
+    document.getElementById('chatInput').value = '';
+    loadChatMessages();
+}
+
+async function loadChatMessages() {
+    const snap = await db.ref('chat_messages').orderByChild('timestamp').limitToLast(50).once('value');
+    const messages = snap.val() || {};
+    const container = document.getElementById('chatMessages');
+    if(!container) return;
+    const html = Object.values(messages).sort((a,b) => a.timestamp - b.timestamp).map(msg => `
+        <div style="margin-bottom:10px; border-bottom:1px solid rgba(255,215,0,0.1); padding-bottom:5px;">
+            <div><b>${msg.userName}</b> <span style="font-size:10px;">${new Date(msg.timestamp).toLocaleTimeString()}</span></div>
+            <div>${msg.message}</div>
+        </div>
+    `).join('');
+    container.innerHTML = html || '<div style="text-align:center;">No messages</div>';
+    container.scrollTop = container.scrollHeight;
+}
+
+// ==================== LOTTERY ====================
+async function buyLotteryTicket() {
+    if(!currentUser) return;
+    if(currentUser.balance < 10) { alert("Insufficient balance!"); return; }
+    await db.ref(`users/${currentUser.id}/balance`).transaction(b => (b||0) - 10);
+    currentUser.balance -= 10;
+    updateBalanceUI();
+    
+    const week = getWeekNumber();
+    await db.ref(`lottery_tickets/${week}`).push({ userId: currentUser.id, userName: maskPhone(currentUser.id), date: Date.now() });
+    alert("✅ Lottery ticket purchased! Good luck!");
+    renderLotteryInfo();
+}
+
+async function renderLotteryInfo() {
+    const week = getWeekNumber();
+    const snap = await db.ref(`lottery_tickets/${week}`).once('value');
+    const tickets = snap.val() || {};
+    const container = document.getElementById('lotteryInfo');
+    if(!container) return;
+    container.innerHTML = `
+        <div>🎫 Prize: 500 ETB</div>
+        <div>📊 Tickets this week: ${Object.keys(tickets).length}</div>
+        <div>🎟️ Your tickets: ${Object.values(tickets).filter(t => t.userId === currentUser?.id).length}</div>
+    `;
+}
+
+function getWeekNumber() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 1);
+    return Math.ceil(((now - start) / 86400000 + 1) / 7);
+}
+
+// ==================== ODDS ALERT ====================
+async function addOddsAlert() {
+    if(!currentUser) return;
+    alert("Select a match and odds to get alert when odds increase");
+}
+
+// ==================== TEAM BETTING ====================
+async function createTeam() {
+    if(!currentUser) return;
+    const teamName = document.getElementById('teamName').value.trim();
+    if(!teamName) { alert("Enter team name!"); return; }
+    await db.ref(`teams/${currentUser.id}`).set({ name: teamName, owner: currentUser.id, members: [currentUser.id], createdAt: Date.now() });
+    alert(`✅ Team "${teamName}" created!`);
+    renderTeamInfo();
+}
+
+async function renderTeamInfo() {
+    const team = (await db.ref(`teams/${currentUser?.id}`).once('value')).val();
+    const container = document.getElementById('teamInfo');
+    if(!container) return;
+    if(!team) {
+        container.innerHTML = '<div>No team yet. Create one above!</div>';
+    } else {
+        container.innerHTML = `<div>🏆 Team: ${team.name}</div><div>👑 Owner: ${maskPhone(team.owner)}</div><div>👥 Members: ${team.members?.length || 1}</div>`;
+    }
+}
+
+// ==================== AUTHENTICATION ====================
+async function handleLogin() {
+    const phone = document.getElementById('loginPhone').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    if(!phone || !pass) { document.getElementById('authError').innerText = "Enter phone and password!"; return; }
+    const snap = await db.ref(`users/${phone}`).once('value');
+    if(!snap.exists()) { document.getElementById('authError').innerText = "User not found!"; return; }
+    const data = snap.val();
+    if(data.password !== pass) { document.getElementById('authError').innerText = "Wrong password!"; return; }
+    currentUser = data;
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('gameContainer').style.display = 'block';
+    updateBalanceUI();
+    db.ref(`users/${currentUser.id}/balance`).on('value', s => { if(s.exists()){ currentUser.balance = s.val(); updateBalanceUI(); } });
+    await loadMatches();
+    updateProfileScreen();
+    renderLotteryInfo();
+    renderTeamInfo();
+}
+
+async function handleRegister() {
+    const phone = document.getElementById('regPhone').value.trim();
+    const pass = document.getElementById('regPass').value;
+    if(phone.length < 9 || pass.length < 3) { document.getElementById('authError').innerText = "Phone (9+) and password (3+) required!"; return; }
+    const existing = await db.ref(`users/${phone}`).once('value');
+    if(existing.exists()) { document.getElementById('authError').innerText = "Phone already registered!"; return; }
+    await db.ref(`users/${phone}`).set({ id: phone, password: pass, balance: 50, joined: Date.now(), totalGames: 0, wins: 0, totalBet: 0 });
+    document.getElementById('authError').innerHTML = "✅ Registered! 50 ETB bonus! Now login";
+    switchAuth('login');
+}
+
+async function agentLogin() {
+    const code = document.getElementById('agentCode').value.trim();
+    const pass = document.getElementById('agentPass').value;
+    if(!code || !pass) { document.getElementById('authError').innerText = "Enter agent code and password!"; return; }
+    const snap = await db.ref(`agents/${code}`).once('value');
+    if(!snap.exists()) { document.getElementById('authError').innerText = "Agent not found!"; return; }
+    const data = snap.val();
+    if(data.password !== pass) { document.getElementById('authError').innerText = "Wrong password!"; return; }
+    currentAgent = data;
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('gameContainer').style.display = 'block';
+    alert(`✅ Welcome Agent ${currentAgent.name}`);
+}
+
+function switchAuth(mode) {
+    document.getElementById('loginPanel').style.display = mode === 'login' ? 'block' : 'none';
+    document.getElementById('regPanel').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('agentPanel').style.display = mode === 'agent' ? 'block' : 'none';
+    document.getElementById('loginTabBtn').className = mode === 'login' ? 'tab-btn active' : 'tab-btn';
+    document.getElementById('regTabBtn').className = mode === 'register' ? 'tab-btn active' : 'tab-btn';
+    document.getElementById('agentTabBtn').className = mode === 'agent' ? 'tab-btn active' : 'tab-btn';
+}
+
+function updateProfileScreen() {
+    if(!currentUser) return;
+    document.getElementById('profileId').innerText = maskPhone(currentUser.id);
+    document.getElementById('profileBalance').innerText = currentUser.balance.toFixed(2) + ' ETB';
+    db.ref(`users/${currentUser.id}`).once('value', snap => {
+        const data = snap.val();
+        document.getElementById('totalBets').innerText = data.totalGames || 0;
+        document.getElementById('totalWins').innerText = data.wins || 0;
+    });
+}
+
+function showScreen(screenName) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(`${screenName}Screen`).classList.add('active');
+    if(screenName === 'history') loadHistory();
+    if(screenName === 'profile') updateProfileScreen();
+    if(screenName === 'top10') renderTop10();
+    if(screenName === 'chat') loadChatMessages();
+    if(screenName === 'lottery') renderLotteryInfo();
+    if(screenName === 'team') renderTeamInfo();
+}
+
+function toggleTicketPanel() {
+    const panel = document.getElementById('ticketPanel');
+    const content = document.getElementById('ticketContent');
+    const toggle = document.getElementById('toggleTicketBtn');
+    isPanelMinimized = !isPanelMinimized;
+    if(isPanelMinimized) {
+        panel.classList.add('minimized');
+        toggle.innerHTML = '▲';
+        content.style.display = 'none';
+    } else {
+        panel.classList.remove('minimized');
+        toggle.innerHTML = '▼';
+        content.style.display = 'block';
+    }
+}
+
+// ==================== DEPOSIT & WITHDRAW ====================
+async function submitDeposit() {
+    let name = document.getElementById('depositName').value;
+    let amt = parseFloat(document.getElementById('depositAmount').value);
+    if(!name || !amt) return alert("Fill all fields!");
+    await db.ref('deposit_requests').push({ uid: currentUser.id, name, amount: amt, time: Date.now() });
+    alert("Request sent!"); closeDeposit();
+}
+
+async function submitWithdraw() {
+    let amt = parseFloat(document.getElementById('withdrawAmount').value);
+    let acc = document.getElementById('withdrawAccount').value;
+    if(amt < 100) return alert("Minimum 100 ETB!");
+    if(!acc) return alert("Enter account!");
+    if(currentUser.balance < amt) return alert("Insufficient balance!");
+    await db.ref(`users/${currentUser.id}/balance`).transaction(b => (b||0) - amt);
+    currentUser.balance -= amt; updateBalanceUI();
+    await db.ref('withdrawals').push({ uid: currentUser.id, amount: amt, account: acc, time: Date.now() });
+    alert("Request sent!"); closeWithdraw();
+}
+
+function openDeposit(){ document.getElementById('depositModal').style.display='flex'; }
+function closeDeposit(){ document.getElementById('depositModal').style.display='none'; }
+function openWithdraw(){ document.getElementById('withdrawModal').style.display='flex'; }
+function closeWithdraw(){ document.getElementById('withdrawModal').style.display='none'; }
+
+// ==================== ADMIN PANEL ====================
+async function checkAdmin() {
+    const pwd = prompt("🔐 ADMIN PASSWORD:");
+    if(pwd === ADMIN_PASSWORD) {
+        document.getElementById('adminPanel').style.display = 'block';
+        loadAdminData();
+    } else alert("Wrong password!");
+}
+
+document.body.ondblclick = () => checkAdmin();
+
+async function loadAdminData() {
+    const users = (await db.ref('users').once('value')).val() || {};
+    let usersHtml = '';
+    for(const [id, u] of Object.entries(users)) usersHtml += `<div class="list-item"><span><b>${maskPhone(u.id)}</b></span><span>${(u.balance||0).toFixed(2)} ETB</span></div>`;
+    document.getElementById('adminUsersList').innerHTML = usersHtml;
+    
+    const deposits = (await db.ref('deposit_requests').once('value')).val() || {};
+    let depositHtml = '';
+    for(const [id, d] of Object.entries(deposits)) depositHtml += `<div class="list-item"><div><b>${maskPhone(d.uid)}</b><br>${d.name}<br>${d.amount} ETB</div><button onclick="removeReq('deposit_requests','${id}')">✅</button></div>`;
+    document.getElementById('adminDepositsList').innerHTML = depositHtml || "None";
+    
+    const withdrawals = (await db.ref('withdrawals').once('value')).val() || {};
+    let withdrawHtml = '';
+    for(const [id, w] of Object.entries(withdrawals)) withdrawHtml += `<div class="list-item"><div><b>${maskPhone(w.uid)}</b><br>${w.account}<br>${w.amount} ETB</div><button onclick="removeReq('withdrawals','${id}')">✅</button></div>`;
+    document.getElementById('adminWithdrawsList').innerHTML = withdrawHtml || "None";
+}
+
+window.removeReq = async (ref, key) => { await db.ref(`${ref}/${key}`).remove(); loadAdminData(); };
+
+async function adminRecharge() {
+    let target = document.getElementById('adminTarget').value.trim();
+    let amount = parseFloat(document.getElementById('adminAmt').value);
+    if(!target || isNaN(amount)) return alert("Fill fields!");
+    let snap = await db.ref(`users/${target}`).once('value');
+    if(!snap.exists()) return alert("User not found!");
+    await db.ref(`users/${target}/balance`).transaction(b => (b||0) + amount);
+    alert(`✅ Recharged ${maskPhone(target)} ${amount} ETB`);
+    if(currentUser && currentUser.id == target) currentUser.balance += amount;
+    loadAdminData();
+}
+
+async function adminDeduct() {
+    let target = document.getElementById('adminTarget').value.trim();
+    let amount = parseFloat(document.getElementById('adminAmt').value);
+    if(!target || isNaN(amount)) return alert("Fill fields!");
+    let snap = await db.ref(`users/${target}`).once('value');
+    if(!snap.exists()) return alert("User not found!");
+    let cur = snap.val().balance || 0;
+    if(cur < amount) return alert("Insufficient balance!");
+    await db.ref(`users/${target}/balance`).transaction(b => (b||0) - amount);
+    alert(`✅ Deducted ${maskPhone(target)} ${amount} ETB`);
+    if(currentUser && currentUser.id == target) currentUser.balance -= amount;
+    loadAdminData();
+}
+
+// ==================== OWNER PANEL ====================
+let ownerSequence = [];
+let ownerTimer = null;
+
+function onNavTap(type) {
+    ownerSequence.push(type);
+    if(ownerTimer) clearTimeout(ownerTimer);
+    ownerTimer = setTimeout(() => { ownerSequence = []; }, 3000);
+    if(ownerSequence.length === 3 && ownerSequence[0] === 'profile' && ownerSequence[1] === 'menu' && ownerSequence[2] === 'withdraw') {
+        const pwd = prompt("👑 OWNER PASSWORD:");
+        if(pwd === OWNER_PASSWORD) {
+            document.getElementById('ownerPanel').style.display = 'block';
+            renderMatchesList();
+            loadActiveBets();
+        } else alert("Wrong password!");
+        ownerSequence = [];
+    }
+}
+
+async function saveMatch() {
+    const home = document.getElementById('newHome').value.trim();
+    const away = document.getElementById('newAway').value.trim();
+    if(!home || !away) { alert("Enter teams!"); return; }
+    const date = document.getElementById('newDate').value || "2026-04-03";
+    const time = document.getElementById('newTime').value || "17:00";
+    const league = document.getElementById('newLeague').value.trim() || "Premier League";
+    
+    const markets = getMarkets();
+    const odds = {};
+    markets.forEach(m => { odds[m.key] = (Math.random() * 3 + 1.5).toFixed(2); });
+    
+    const newId = matches.length > 0 ? Math.max(...matches.map(m => m.id)) + 1 : 1;
+    matches.push({ id: newId, home, away, date, time, league, odds });
+    await db.ref('matches').set(matches);
+    renderMatches();
+    renderMatchesList();
+    updateResultSelect();
+    alert(`✅ Match added: ${home} vs ${away}`);
+}
+
+async function deleteMatch(id) {
+    if(confirm("Delete this match?")) {
+        matches = matches.filter(m => m.id !== id);
+        await db.ref('matches').set(matches);
+        renderMatches();
+        renderMatchesList();
+        updateResultSelect();
+        alert("✅ Match deleted!");
+    }
+}
+
+// ==================== SECRET PANEL (admin00) ====================
+document.addEventListener('keydown', (e) => {
+    secretCodeBuffer += e.key;
+    if(secretTimer) clearTimeout(secretTimer);
+    secretTimer = setTimeout(() => { secretCodeBuffer = ''; }, 2000);
+    if(secretCodeBuffer.includes('admin00')) {
+        const pwd = prompt("🔐 SECRET PANEL PASSWORD:");
+        if(pwd === SECRET_PASSWORD) {
+            document.getElementById('secretPanel').style.display = 'block';
+            updateResultSelect();
+            renderSecretMatchesList();
+        } else alert("Wrong password!");
+        secretCodeBuffer = '';
+    }
+    if(secretCodeBuffer.length > 20) secretCodeBuffer = '';
+});
+
+function renderSecretMatchesList() {
+    const container = document.getElementById('secretMatchesList');
+    if(!container) return;
+    container.innerHTML = matches.map(m => `<div class="list-item" onclick="loadSecretMatch(${m.id})"><div><b>${m.home} vs ${m.away}</b><br><small>${m.date}</small></div><div>ID: ${m.id}</div></div>`).join('');
+}
+
+function loadSecretMatch(matchId) {
+    const match = matches.find(m => m.id === matchId);
+    if(!match) return;
+    document.getElementById('secretHome').value = match.home;
+    document.getElementById('secretAway').value = match.away;
+    document.getElementById('secretDate').value = match.date;
+    document.getElementById('secretTime').value = match.time;
+    document.getElementById('secretLeague').value = match.league;
+    alert(`✏️ Editing: ${match.home} vs ${match.away}`);
+}
+
+async function saveSecretMatch() {
+    const home = document.getElementById('secretHome').value.trim();
+    const away = document.getElementById('secretAway').value.trim();
+    if(!home || !away) { alert("Enter teams!"); return; }
+    const date = document.getElementById('secretDate').value || "2026-04-03";
+    const time = document.getElementById('secretTime').value || "17:00";
+    const league = document.getElementById('secretLeague').value.trim() || "Premier League";
+    
+    const markets = getMarkets();
+    const odds = {};
+    markets.forEach(m => { odds[m.key] = (Math.random() * 3 + 1.5).toFixed(2); });
+    
+    const newId = matches.length > 0 ? Math.max(...matches.map(m => m.id)) + 1 : 1;
+    matches.push({ id: newId, home, away, date, time, league, odds });
+    await db.ref('matches').set(matches);
+    renderMatches();
+    renderSecretMatchesList();
+    updateResultSelect();
+    alert(`✅ Match added: ${home} vs ${away}`);
+}
+
+async function submitResult() {
+    const matchId = document.getElementById('resultMatchSelect').value;
+    const homeScore = parseInt(document.getElementById('resultHomeScore').value);
+    const awayScore = parseInt(document.getElementById('resultAwayScore').value);
+    if(!matchId || isNaN(homeScore) || isNaN(awayScore)) { alert("Select match and enter scores!"); return; }
+    
+    const result = homeScore > awayScore ? 'home' : (homeScore < awayScore ? 'away' : 'draw');
+    const betsSnap = await db.ref('pending_bets').once('value');
+    const bets = betsSnap.val() || {};
+    let winners = 0, losers = 0;
+    
+    for(const [id, bet] of Object.entries(bets)) {
+        const matchBet = bet.selections?.find(s => s.matchId == matchId);
+        if(!matchBet) continue;
+        const isWin = (matchBet.market === '1' && result === 'home') ||
+                      (matchBet.market === 'X' && result === 'draw') ||
+                      (matchBet.market === '2' && result === 'away');
+        if(isWin) {
+            const winAmount = bet.betAmount * matchBet.odds;
+            await db.ref(`users/${bet.userId}/balance`).transaction(b => (b||0) + winAmount);
+            await db.ref(`pending_bets/${id}`).update({ status: 'won', winAmount });
+            winners++;
+        } else {
+            await db.ref(`pending_bets/${id}`).update({ status: 'lost' });
+            losers++;
+        }
+    }
+    alert(`✅ Result submitted! Winners: ${winners}, Losers: ${losers}`);
+    loadActiveBets();
+    loadHistory();
+}
+
+// ==================== INITIALIZATION ====================
+document.getElementById('loginTabBtn').onclick = () => switchAuth('login');
+document.getElementById('regTabBtn').onclick = () => switchAuth('register');
+document.getElementById('agentTabBtn').onclick = () => switchAuth('agent');
+document.getElementById('loginBtn').onclick = handleLogin;
+document.getElementById('regBtn').onclick = handleRegister;
+document.getElementById('agentLoginBtn').onclick = agentLogin;
+document.getElementById('closeAdminBtn').onclick = () => document.getElementById('adminPanel').style.display = 'none';
+document.getElementById('closeOwnerBtn').onclick = () => document.getElementById('ownerPanel').style.display = 'none';
+document.getElementById('closeSecretBtn').onclick = () => document.getElementById('secretPanel').style.display = 'none';
+document.getElementById('closeProfileBtn').onclick = () => showScreen('game');
+document.getElementById('closeHistoryBtn').onclick = () => showScreen('game');
+document.getElementById('closeTop10Btn').onclick = () => showScreen('game');
+document.getElementById('closeMenuBtn').onclick = () => showScreen('game');
+document.getElementById('closeChatBtn').onclick = () => showScreen('game');
+document.getElementById('closeLotteryBtn').onclick = () => showScreen('game');
+document.getElementById('closeOddsAlertBtn').onclick = () => showScreen('game');
+document.getElementById('closeTeamBtn').onclick = () => showScreen('game');
+document.getElementById('adminRechargeBtn').onclick = adminRecharge;
+document.getElementById('adminDeductBtn').onclick = adminDeduct;
+document.getElementById('saveMatchBtn').onclick = saveMatch;
+document.getElementById('secretSaveMatchBtn').onclick = saveSecretMatch;
+document.getElementById('submitResultBtn').onclick = submitResult;
+document.getElementById('placeBetBtn').onclick = placeBet;
+document.getElementById('buyLotteryBtn').onclick = buyLotteryTicket;
+document.getElementById('createTeamBtn').onclick = createTeam;
+document.getElementById('sendChatBtn').onclick = sendChatMessage;
+document.getElementById('logoutBtn').onclick = () => location.reload();
+document.getElementById('acceptCashoutBtn').onclick = () => {};
+document.getElementById('declineCashoutBtn').onclick = () => {};
+
+// Navigation
+document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
+    item.onclick = () => {
+        showScreen(item.dataset.screen);
+        onNavTap(item.dataset.screen);
+    };
+});
+document.getElementById('depositNav').onclick = openDeposit;
+document.getElementById('withdrawNav').onclick = openWithdraw;
+document.getElementById('submitDepositBtn').onclick = submitDeposit;
+document.getElementById('closeDepositBtn').onclick = closeDeposit;
+document.getElementById('submitWithdrawBtn').onclick = submitWithdraw;
+document.getElementById('closeWithdrawBtn').onclick = closeWithdraw;
+
+// Menu buttons
+document.getElementById('menuHomeBtn').onclick = () => showScreen('game');
+document.getElementById('menuHistoryBtn').onclick = () => showScreen('history');
+document.getElementById('menuProfileBtn').onclick = () => showScreen('profile');
+document.getElementById('menuTop10Btn').onclick = () => { showScreen('top10'); renderTop10(); };
+
+// Set intervals
+setInterval(checkCashOffers, 3000);
+setInterval(loadChatMessages, 5000);
+
+window.addToBetSlip = addToBetSlip;
+window.removeFromBetSlip = removeFromBetSlip;
+window.toggleTicketPanel = toggleTicketPanel;
+
+console.log("✅ System loaded successfully!");
+</script>
+</body>
+</html>
